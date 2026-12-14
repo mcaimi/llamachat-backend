@@ -9,8 +9,8 @@ apis:
 - files
 - file_processors
 - inference
-- tool_runtime
 - vector_io
+- web_search
 - connectors
 
 # connectors Configuration
@@ -29,8 +29,8 @@ providers:
       provider_type: remote::ollama
       config:
         url: ${env.INFERENCE_URL:=http://localhost:11434}
-        refresh_models: False
-        allowed_models: []
+        refresh_models: true
+#       allowed_models: [] 
     - provider_id: sentence-transformers
       provider_type: inline::sentence-transformers
       config: {}
@@ -70,25 +70,19 @@ providers:
       provider_type: inline::builtin
       config:
         persistence:
-          agent_state:
-            namespace: agents
-            backend: kv_default
           responses:
             table_name: responses
             backend: sql_default
             max_write_queue_size: 10000
             num_writers: 4
 
-  tool_runtime:
-    - provider_id: file-search
-      provider_type: inline::file-search
-      config: {}
+  # Web Search Providers
+  web_search:
     - provider_id: web-search
       provider_type: remote::bing-search
-      config: {}
-    - provider_id: model-context-protocol
-      provider_type: remote::model-context-protocol
-      config: {}
+      config:
+        api_key: ${env.BING_API_KEY:=}
+        top_k: 3
 
 # storage providers
 storage:
@@ -112,8 +106,8 @@ storage:
       table_name: openai_conversations
       backend: sql_default
     prompts:
-      namespace: prompts
-      backend: kv_default
+      table_name: prompts
+      backend: sql_default
     connectors:
       namespace: connectors
       backend: kv_default
@@ -123,18 +117,8 @@ registered_resources:
   # available models
   models: []
 
-  vector_dbs: []
-
-  # TOOLS
-  tool_groups:
-    - toolgroup_id: builtin::rag
-      provider_id: rag-runtime
-    - toolgroup_id: builtin::websearch
-      provider_id: web-search
-    - toolgroup_id: mcp::tools
-      provider_id: model-context-protocol
-      mcp_endpoint:
-        uri: "http://localhost:8000/sse"
+  # available vector stores
+  vector_stores: []
 
 # defaults
 vector_stores:
@@ -144,5 +128,7 @@ vector_stores:
     model_id: nomic-embed-text:latest
 
 # ENDPOINT SETTINGS
+# TLS is enforced by default: set tls_certfile/tls_keyfile here,
+# or start the server with --insecure for local development.
 server:
   port: 8321
